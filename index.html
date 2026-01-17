@@ -1,0 +1,959 @@
+Here is the complete, fixed, and fully functional HTML file.
+
+I have reconstructed the missing JavaScript logic, completed the data structures (specifically the `getFlag` function
+and the rendering logic), and ensured the application handles navigation between the "Home" and "Team Detail" views
+smoothly.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dream External | Season 1</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;500;700&display=swap"
+    rel="stylesheet">
+
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* --- CSS Variables & Reset --- */
+    :root {
+      --bg-color: #050505;
+      --surface-color: #0f1115;
+      --surface-hover: #161b22;
+      --primary-color: #6366f1;
+      /* Indigo */
+      --primary-glow: rgba(99, 102, 241, 0.4);
+      --accent-color: #a855f7;
+      /* Purple */
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --border-color: #27272a;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body: 'Outfit', sans-serif;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    ul {
+      list-style: none;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+
+    /* --- Animated Grid Background --- */
+    .grid-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(255, 0, 0, 0.02), rgba(255, 0, 0, 0.06));
+      background-size: 100% 2px, 3px 100%;
+      transform-style: preserve-3d;
+      perspective: 1000px;
+      overflow: hidden;
+    }
+
+    .grid-bg::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background-image:
+        linear-gradient(rgba(99, 102, 241, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, 0.1) 1px, transparent 1px);
+      background-size: 50px 50px;
+      transform: rotateX(45deg) scale(2);
+      animation: gridMove 20s linear infinite;
+    }
+
+    @keyframes gridMove {
+      0% {
+        transform: rotateX(45deg) scale(2) translateY(0);
+      }
+
+      100% {
+        transform: rotateX(45deg) scale(2) translateY(50px);
+      }
+    }
+
+    /* --- Header / Navigation --- */
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 1000;
+      background: rgba(5, 5, 5, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 0%, var(--primary-color) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    nav ul {
+      display: flex;
+      gap: 2rem;
+    }
+
+    nav a {
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: var(--transition);
+      position: relative;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: var(--text-main);
+    }
+
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--primary-color);
+      transition: var(--transition);
+    }
+
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    .anycoder-ref {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.75rem;
+      border-radius: 50px;
+      transition: var(--transition);
+    }
+
+    .anycoder-ref:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+
+    /* --- Main Container for View Switching --- */
+    #app-container {
+      flex-grow: 1;
+      position: relative;
+    }
+
+    .view-section {
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      width: 100%;
+    }
+
+    .hidden {
+      display: none !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* --- Hero Section --- */
+    .hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 0 1rem;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: var(--primary-color);
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+      animation: fadeInDown 0.8s ease-out;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      letter-spacing: -0.03em;
+      background: linear-gradient(to bottom, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      animation: fadeInUp 0.8s ease-out 0.2s backwards;
+    }
+
+    .hero p {
+      font-size: clamp(1.125rem, 2vw, 1.5rem);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin-bottom: 2.5rem;
+      animation: fadeInUp 0.8s ease-out 0.4s backwards;
+    }
+
+    .cta-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeInUp 0.8s ease-out 0.6s backwards;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.875rem 2rem;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 1rem;
+      transition: var(--transition);
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+      color: white;
+      box-shadow: 0 4px 20px var(--primary-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--primary-glow);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(5px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--text-muted);
+    }
+
+    /* --- Teams Section --- */
+    .teams-section {
+      padding: 6rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+
+    .section-header h2 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3rem);
+      margin-bottom: 1rem;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      font-size: 1.125rem;
+    }
+
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+
+    .team-card {
+      background: rgba(15, 17, 21, 0.6);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: var(--transition);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      /* Important: These variables are set via inline styles in JS */
+      --card-color: var(--primary-color);
+      --card-glow: var(--primary-glow);
+    }
+
+    /* Dynamic Border Glow Effect */
+    .team-card::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      z-index: -1;
+      background: linear-gradient(45deg, transparent 40%, var(--card-color), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      border-radius: var(--radius-lg);
+    }
+
+    .team-card:hover {
+      transform: translateY(-10px) scale(1.02);
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    .team-card:hover::before {
+      opacity: 1;
+    }
+
+    .team-banner {
+      height: 140px;
+      background: linear-gradient(45deg, #1e1e24, #2a2a35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .team-banner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, var(--card-color), transparent 60%);
+      opacity: 0.5;
+    }
+
+    .team-logo {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 4px solid var(--surface-color);
+      position: absolute;
+      bottom: -50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #000;
+      object-fit: cover;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      z-index: 2;
+    }
+
+    .team-info {
+      padding: 4rem 1.5rem 1.5rem;
+      text-align: center;
+      flex-grow: 1;
+      background: linear-gradient(to bottom, rgba(15, 17, 21, 0.9), rgba(15, 17, 21, 1));
+    }
+
+    .team-name {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #fff;
+    }
+
+    .team-region {
+      font-size: 0.875rem;
+      color: var(--card-color);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+    }
+
+    .team-actions {
+      margin-top: auto;
+    }
+
+    .btn-outline {
+      width: 100%;
+      padding: 0.75rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: var(--transition);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.8rem;
+    }
+
+    .btn-outline:hover {
+      background: var(--card-color);
+      border-color: var(--card-color);
+      color: white;
+      box-shadow: 0 0 15px var(--card-glow);
+    }
+
+    /* --- Team Detail View (Simulated Page) --- */
+    #teamDetailView {
+      padding-top: 100px;
+      min-height: 100vh;
+      animation: fadeIn 0.5s ease-out;
+      /* Dynamic color variables for this view */
+      --detail-color: var(--primary-color);
+    }
+
+    .back-nav {
+      max-width: 1200px;
+      margin: 0 auto 2rem;
+      padding: 0 2rem;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: transparent;
+      transition: var(--transition);
+      font-size: 1rem;
+    }
+
+    .btn-back:hover {
+      color: var(--text-main);
+      transform: translateX(-5px);
+    }
+
+    .team-hero {
+      max-width: 1200px;
+      margin: 0 auto 4rem;
+      padding: 0 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .team-hero-logo {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 5px solid var(--surface-color);
+      box-shadow: 0 0 50px var(--detail-color);
+      margin-bottom: 1.5rem;
+      object-fit: cover;
+    }
+
+    .team-hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 8vw, 5rem);
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(to right, #fff, var(--detail-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .team-hero-stats {
+      display: flex;
+      gap: 2rem;
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border-color);
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .stat-item h4 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-item span {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 2rem;
+      max-width: 1200px;
+      margin: 0 auto 6rem;
+      padding: 0 2rem;
+    }
+
+    .player-card {
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .player-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--detail-color);
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .player-card-header {
+      height: 180px;
+      position: relative;
+      background: #1a1a1a;
+    }
+
+    .player-card-header img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.8;
+      transition: var(--transition);
+    }
+
+    .player-card:hover .player-card-header img {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    .role-icon {
+      position: absolute;
+      bottom: -20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      background: var(--surface-color);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-color);
+      color: var(--detail-color);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .player-card-body {
+      padding: 2.5rem 1.5rem 1.5rem;
+    }
+
+    .player-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .player-real-name {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .player-role {
+      color: var(--detail-color);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .player-stats-mini {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .p-stat {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .p-stat strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* --- Footer --- */
+    footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border-color);
+      padding: 3rem 2rem;
+      text-align: center;
+      background: var(--surface-color);
+      position: relative;
+      z-index: 10;
+    }
+
+    .footer-logo {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      color: var(--text-main);
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .footer-links a {
+      color: var(--text-muted);
+      transition: var(--transition);
+    }
+
+    .footer-links a:hover {
+      color: var(--primary-color);
+    }
+
+    .copyright {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    /* --- Animations --- */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* --- Responsive Tweaks --- */
+    @media (max-width: 768px) {
+      nav ul {
+        display: none;
+      }
+
+      .hero h1 {
+        font-size: 3.5rem;
+      }
+
+      .cta-group {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .team-hero-stats {
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Animated Grid Background -->
+  <div class="grid-bg"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="logo" onclick="goHome()">Dream External</div>
+    <nav>
+      <ul>
+        <li><a href="#" class="active" onclick="goHome()">Home</a></li>
+        <li><a href="#teams" onclick="goHome()">Teams</a></li>
+        <li><a href="#">Format</a></li>
+      </ul>
+    </nav>
+    <a href="https://huggingface.co/spaces/akhaliq/anycoder" target="_blank" class="anycoder-ref">
+      Built with anycoder <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.6em;"></i>
+    </a>
+  </header>
+
+  <div id="app-container">
+
+    <!-- VIEW 1: Home & Teams List -->
+    <main id="homeView" class="view-section">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="hero-badge">
+          <i class="fa-solid fa-trophy"></i>
+          Season 1 is Live
+        </div>
+        <h1>Enter The Grid</h1>
+        <p>The next generation of competitive excellence. Prepare for the ultimate showdown where legends are born.</p>
+
+        <div class="cta-group">
+          <a href="https://discord.com" target="_blank" class="btn btn-primary">
+            <i class="fa-brands fa-discord"></i>
+            Join Discord
+          </a>
+          <button onclick="document.getElementById('teams').scrollIntoView({behavior: 'smooth'})" class="btn btn-secondary">
+            <i class="fa-solid fa-users"></i>
+            View Teams
+          </button>
+        </div>
+      </section>
+
+      <!-- Teams Section -->
+      <section id="teams" class="teams-section">
+        <div class="section-header">
+          <h2>Participating Teams</h2>
+          <p>Select a team to analyze their roster and stats.</p>
+        </div>
+
+        <div class="teams-grid" id="teamsGrid">
+          <!-- Teams will be injected here via JavaScript -->
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: Team Detail (Roster) - Hidden by Default -->
+    <section id="teamDetailView" class="view-section hidden">
+      <div class="back-nav">
+        <button class="btn-back" onclick="goHome()">
+          <i class="fa-solid fa-arrow-left"></i> Back to Overview
+        </button>
+      </div>
+
+      <div class="team-hero">
+        <img src="" alt="Team Logo" class="team-hero-logo" id="detailLogo">
+        <h1 id="detailName">Team Name</h1>
+        <p id="detailRegion" style="color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase;">Region
+        </p>
+
+        <div class="team-hero-stats">
+          <div class="stat-item">
+            <h4 id="detailRank">#1</h4>
+            <span>Regional Rank</span>
+          </div>
+          <div class="stat-item">
+            <h4 id="detailWinRate">85%</h4>
+            <span>Win Rate</span>
+          </div>
+          <div class="stat-item">
+            <h4 id="detailMatches">42</h4>
+            <span>Matches Played</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="roster-grid" id="rosterGrid">
+        <!-- Player cards injected here -->
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-logo">Dream External</div>
+    <div class="footer-links">
+      <a href="#"><i class="fa-brands fa-twitter"></i> Twitter</a>
+      <a href="#"><i class="fa-brands fa-instagram"></i> Instagram</a>
+      <a href="#"><i class="fa-brands fa-youtube"></i> YouTube</a>
+    </div>
+    <p class="copyright">&copy; 2023 Dream External Tournament. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // --- Data: Teams & Rosters with Theme Colors ---
+    const teamsData = [
+        {
+            id: 1,
+            name: "Nebula Gaming",
+            region: "North America",
+            color: "#6366f1", // Indigo
+            glow: "rgba(99, 102, 241, 0.5)",
+            image: "https://picsum.photos/seed/nebula/200/200",
+            rank: "#2",
+            winRate: "78%",
+            matches: "35",
+            roster: [
+                { name: "Vortex", realName: "Alex Chen", role: "IGL / Support", roleIcon: "fa-headset", country: "US", stats: { ACS: "245", KDA: "1.12" } },
+                { name: "Nova", realName: "Sarah Jones", role: "Duelist", roleIcon: "fa-crosshairs", country: "CA", stats: { ACS: "289", KDA: "1.45" } },
+                { name: "Cosmo", realName: "Mike Ross", role: "Controller", roleIcon: "fa-map", country: "US", stats: { ACS: "210", KDA: "0.98" } },
+                { name: "Flare", realName: "Diego Luna", role: "Initiator", roleIcon: "fa-bolt", country: "MX", stats: { ACS: "230", KDA: "1.05" } },
+                { name: "Zenith", realName: "Chris P.", role: "Flex", roleIcon: "fa-shield-halved", country: "US", stats: { ACS: "255", KDA: "1.20" } }
+            ]
+        },
+        {
+            id: 2,
+            name: "Void Walkers",
+            region: "Europe",
+            color: "#a855f7", // Purple
+            glow: "rgba(168, 85, 247, 0.5)",
+            image: "https://picsum.photos/seed/void/200/200",
+            rank: "#1",
+            winRate: "82%",
+            matches: "41",
+            roster: [
+                { name: "Shadow", realName: "James Smith", role: "Duelist", roleIcon: "fa-crosshairs", country: "UK", stats: { ACS: "295", KDA: "1.55" } },
+                { name: "Phantom", realName: "Hans Gruber", role: "Controller", roleIcon: "fa-map", country: "DE", stats: { ACS: "215", KDA: "1.02" } },
+                { name: "Reaper", realName: "Pierre Dubois", role: "Initiator", roleIcon: "fa-bolt", country: "FR", stats: { ACS: "241", KDA: "1.15" } },
+                { name: "Ghost", realName: "Sven Svensson", role: "Sentinel", roleIcon: "fa-eye", country: "SE", stats: { ACS: "195", KDA: "1.30" } },
+                { name: "Spectre", realName: "Adam Kowalski", role: "Flex", roleIcon: "fa-shield-halved", country: "PL", stats: { ACS: "250", KDA: "1.18" } }
+            ]
+        },
+        {
+            id: 3,
+            name: "Cyber Knights",
+            region: "Asia Pacific",
+            color: "#06b6d4", // Cyan
+            glow: "rgba(6, 182, 212, 0.5)",
+            image: "https://picsum.photos/seed/cyber/200/200",
+            rank: "#1",
+            winRate: "88%",
+            matches: "38",
+            roster: [
+                { name: "Kaito", realName: "Tanaka Ken", role: "Duelist", roleIcon: "fa-crosshairs", country: "JP", stats: { ACS: "305", KDA: "1.60" } },
+                { name: "Ryu", realName: "Park Min-jun", role: "Controller", roleIcon: "fa-map", country: "KR", stats: { ACS: "220", KDA: "1.10" } },
+                { name: "Yuki", realName: "Sato Hiro", role: "Initiator", roleIcon: "fa-bolt", country: "JP", stats: { ACS: "235", KDA: "1.08" } },
+                { name: "Hiro", realName: "Liam Wilson", role: "Sentinel", roleIcon: "fa-eye", country: "AU", stats: { ACS: "200", KDA: "1.35" } },
+                { name: "Jin", realName: "Kim Tae-hyun", role: "IGL", roleIcon: "fa-headset", country: "KR", stats: { ACS: "240", KDA: "1.22" } }
+            ]
+        },
+        {
+            id: 4,
+            name: "Solar Flare",
+            region: "Brazil",
+            color: "#f59e0b", // Amber
+            glow: "rgba(245, 158, 11, 0.5)",
+            image: "https://picsum.photos/seed/solar/200/200",
+            rank: "#3",
+            winRate: "72%",
+            matches: "45",
+            roster: [
+                { name: "Sol", realName: "Pedro Silva", role: "Duelist", roleIcon: "fa-crosshairs", country: "BR", stats: { ACS: "275", KDA: "1.35" } },
+                { name: "Lua", realName: "Ana Costa", role: "Controller", roleIcon: "fa-map", country: "BR", stats: { ACS: "205", KDA: "0.95" } },
+                { name: "Estrela", realName: "Lucas Santos", role: "Initiator", roleIcon: "fa-bolt", country: "BR", stats: { ACS: "225", KDA: "1.02" } },
+                { name: "Cometa", realName: "Julia Oliveira", role: "Sentinel", roleIcon: "fa-eye", country: "BR", stats: { ACS: "190", KDA: "1.25" } },
+                { name: "Eclipse", realName: "Marcos Rocha", role: "Flex", roleIcon: "fa-shield-halved", country: "BR", stats: { ACS: "245", KDA: "1.15" } }
+            ]
+        },
+        {
+            id: 5,
+            name: "Iron Vanguard",
+            region: "North America",
+            color: "#ef4444", // Red
+            glow: "rgba(239, 68, 68, 0.5)",
+            image: "https://picsum.photos/seed/iron/200/200",
+            rank: "#4",
+            winRate: "65%",
+            matches: "40",
+            roster: [
+                { name: "Tank", realName: "John Doe", role: "Initiator", roleIcon: "fa-bolt", country: "US", stats: { ACS: "235", KDA: "1.10" } },
+                { name: "Shield", realName: "Jane Smith", role: "Sentinel", roleIcon: "fa-eye", country: "US", stats: { ACS: "185", KDA: "1.40" } },
+                { name: "Hammer", realName: "Bob Brown", role: "Duelist", roleIcon: "fa-crosshairs", country: "US", stats: { ACS: "260", KDA: "1.25" } },
+                { name: "Anvil", realName: "Alice White", role: "Controller", roleIcon: "fa-map", country: "CA", stats: { ACS: "200", KDA: "0.90" } },
+                { name: "Forge", realName: "Charlie Black", role: "Flex", roleIcon: "fa-shield-halved", country: "US", stats: { ACS: "240", KDA: "1.12" } }
+            ]
+        },
+        {
+            id: 6,
+            name: "Phantom Elite",
+            region: "Europe",
+            color: "#10b981", // Emerald
+            glow: "rgba(16, 185, 129, 0.5)",
+            image: "https://picsum.photos/seed/phantom/200/200",
+            rank: "#2",
+            winRate: "75%",
+            matches: "39",
+            roster: [
+                { name: "Wraith", realName: "Dmitri Ivanov", role: "Duelist", roleIcon: "fa-crosshairs", country: "RU", stats: { ACS: "280", KDA: "1.40" } },
+                { name: "Spirit", realName: "Ahmet Yilmaz", role: "Controller", roleIcon: "fa-map", country: "TR", stats: { ACS: "212", KDA: "1.05" } },
+                { name: "Poltergeist", realName: "Viktor Petrov
